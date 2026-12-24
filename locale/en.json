@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Thinking summaries",
+    "description": "Summarize reasoning from selected models using a configured DSH model. Choose reasoning effort and output language, and view completed stages, the final overview, or original reasoning when expanded. Collapsed rows retain the native DSH display. Completed summaries are saved with the session and removed when it is deleted. Reasoning is sent to the summary model and incurs additional usage. Select source and summary models on this plugin's details page to process new reasoning."
+  }
+}

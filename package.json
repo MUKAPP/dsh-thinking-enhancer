@@ -1,0 +1,33 @@
+{
+  "name": "dsh-thinking-summary",
+  "version": "0.1.2",
+  "description": "按模型选择，将流式思考整理为阶段标题与摘要，并随会话保存。",
+  "type": "module",
+  "license": "MIT",
+  "author": "MUKAPP",
+  "main": "./lib/index.js",
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg",
+    "./package.json": "./package.json"
+  },
+  "files": ["lib", "locale", "icon.svg", "cordis.patch.yml", "README.md"],
+  "engines": { "node": ">=22", "dsh": ">=0.3.0-rc.4 <0.4" },
+  "scripts": { "build": "node scripts/build.mjs", "check": "node --check src/index.js && node --check src/core.js && node --check src/client.js", "prepack": "npm run build" },
+  "peerDependencies": {
+    "@deepseek-ai/schemastery": "~3.20.1",
+    "@deepseek-ai/dsh-session-store": "0.3.0-rc.4",
+    "@deepseek-ai/dsh-llm": "0.3.0-rc.4",
+    "zod": "^4.0.0",
+    "react": "^19.0.0"
+  },
+  "dsh": {
+    "bundle": { "patch": "./cordis.patch.yml" },
+    "client": {
+      "platform": "web",
+      "inject": ["@deepseek-ai/dsh-client-ui-chat", "@deepseek-ai/dsh-client-locale", "@deepseek-ai/dsh-client-ui-renderer", "@deepseek-ai/dsh-client-ui-settings", "@deepseek-ai/dsh-api-remotes"]
+    }
+  }
+}
