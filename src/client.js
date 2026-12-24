@@ -67,7 +67,8 @@ function SummaryBody({ raw, record, rawRunning, renderFactorySlot, t }) {
     showRaw
       ? renderFactorySlot('conversation.chat.reasoning.content', { text: raw, running: rawRunning })
       : h(React.Fragment, null,
-          markdown ? renderFactorySlot('conversation.chat.reasoning.content', { text: markdown, running: record.status === 'running' }) : record.status !== 'error' ? h('p', null, t('pending')) : null,
+          markdown ? renderFactorySlot('conversation.chat.reasoning.content', { text: markdown, running: record.status === 'running' }) : null,
+          record.preview ? h('strong', null, record.preview) : !markdown && record.status !== 'error' ? h('p', null, t('pending')) : null,
           record.status === 'error' ? h('p', { role: 'status' }, summaryFailureText(record, t)) : null,
           !rawRunning && record.phases.length && record.status === 'running' ? h('p', { className: 'dsh-ts-muted' }, t('unfinished')) : null))
 }
@@ -123,7 +124,7 @@ function AssistantSummary({ native, settingsForm, summaryT, ...props }) {
       const record = records[data.turn + '/' + data.step + '/' + index]
       const running = data.status === 'running' && index === data.blocks.length - 1
       if (!matchBlock(record, block.text, running)) return block
-      const title = record.overview || record.phases.at(-1)?.title || summaryT(record.status === 'error' ? 'failedTitle' : 'pending')
+      const title = record.overview || record.preview || record.phases.at(-1)?.title || summaryT(record.status === 'error' ? 'failedTitle' : 'pending')
       // ReasoningRow 预览取第一行；未换行的第二行仅用于当前节点内的正文定位。
       let text = title.replace(/\s+/g, ' ') + '\n' + record.key
       while (data.blocks.some(item => item.kind === 'reasoning' && item.text === text)) text += ' '
