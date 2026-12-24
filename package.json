@@ -1,6 +1,6 @@
 {
   "name": "dsh-thinking-enhancer",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "思考增强：按模型总结、整理原生标题并可选翻译，结果随会话保存。",
   "type": "module",
   "license": "MIT",
