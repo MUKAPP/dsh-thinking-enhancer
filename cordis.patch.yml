@@ -1,4 +1,4 @@
 - insert:
-    - id: thinking-summary
-      name: dsh-thinking-summary
+    - id: thinking-enhancer
+      name: dsh-thinking-enhancer
       config: {}
