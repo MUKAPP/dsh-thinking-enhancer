@@ -4,9 +4,22 @@ import { appendPluginRecord, pluginRecordOf } from '@deepseek-ai/dsh-session-sto
 import { createUserMessage, LLM_FAILURE_CODES } from '@deepseek-ai/dsh-llm'
 import { CallQueue, streamTitle, numbersSupported, nextBoundary, parsePhase, shortHeading, SummaryError, summaryFailure, summaryOutput, textFingerprint, visibleReasoning } from './core.js'
 
+import { translationAllowed } from './reasoning.js'
+import { scheduleTranslation } from './translation.js'
+
 export const name = 'thinking-summary'
 export const inject = ['commands', 'llm', 'sessions', 'sessionProjections']
 export const Config = z.object({
+  formatTitles: z.boolean().default(true).volatile(),
+  previewTitles: z.boolean().default(true).volatile(),
+  translate: z.boolean().default(false).volatile(),
+  service: z.string().default('google').volatile(),
+  target: z.string().default('zh-CN').volatile(),
+  scope: z.string().default('all').volatile(),
+  translationModels: z.array(z.object({ provider: z.string(), model: z.string() })).default([]).volatile(),
+  translateTitles: z.boolean().default(true).volatile(),
+  translateBody: z.boolean().default(true).volatile(),
+  skipTarget: z.boolean().default(true).volatile(),
   enabled: z.boolean().default(true).volatile(),
   sources: z.array(z.object({ provider: z.string(), model: z.string() })).default([]).volatile(),
   provider: z.string().default('').volatile(),
@@ -28,6 +41,7 @@ const blockSchema = schema.object({
   status: schema.enum(['pending', 'running', 'complete', 'error']),
   offset: schema.number().int().nonnegative().optional(),
   overviewInput: schema.array(schema.string()).optional(),
+  translation: schema.boolean().optional(),
   stageOverview: schema.string().optional(),
   preview: schema.string().optional(),
   error: schema.string(),
@@ -43,7 +57,7 @@ const read = value => value.get()
 
 export async function apply(ctx, config) {
   const projection = await ctx.sessionProjections.register({
-    key: PROJECTION, stateVersion: 2, stateSchema,
+    key: PROJECTION, stateVersion: 3, stateSchema,
     init: () => ({}),
     apply(state, event) {
       if (event.type === 'llm/retry') {
@@ -82,9 +96,18 @@ export async function apply(ctx, config) {
   const selected = route => read(config.enabled) && read(config.model) && read(config.provider)
     && read(config.sources).some(source => source.provider === route?.provider && source.model === route?.model)
 
+  function translationFor(route) {
+    if (!read(config.enabled) || !read(config.translate) || read(config.sources).some(s => s.provider === route?.provider && s.model === route?.model)) return
+    const settings = Object.fromEntries(['service', 'target', 'scope', 'translationModels', 'translateTitles', 'translateBody', 'skipTarget'].map(key => [key, read(config[key])]))
+    if (translationAllowed(settings, route) && (settings.translateTitles || settings.translateBody)) return settings
+  }
+  const active = attempt => attempt.translation
+    ? JSON.stringify(translationFor(attempt.route)) === JSON.stringify(attempt.translation)
+    : selected(attempt.route)
+
   function cancelUnselected() {
     for (const attempt of attempts.values()) {
-      if (selected(attempt.route)) continue
+      if (active(attempt)) continue
       attempt.controller.abort()
       attempts.delete(attempt.attemptId)
     }
@@ -99,6 +122,7 @@ export async function apply(ctx, config) {
       provider: job.route.provider, model: job.route.model, language: job.settings.language,
       sourceChars: job.raw.length, sourceHash: textFingerprint(job.raw),
       keep, phases: job.phases.slice(keep), overview: job.overview, status: job.status, error: job.error,
+      ...(job.translation ? { translation: true } : {}),
       offset: job.offset,
       ...(job.failure?.stage === 'overview' && job.overviewInput ? { overviewInput: job.overviewInput } : {}),
       ...(job.stageOverview && job.phases.length === 1 ? { stageOverview: job.stageOverview } : {}),
@@ -288,7 +312,7 @@ export async function apply(ctx, config) {
       if (disposed || signal.aborted || ctx.sessions.get(session.id) !== session) return rejected
       const view = ctx.sessionProjections.getProjections(session, [PROJECTION])
       const block = view.values[PROJECTION]?.[key]
-      if (view.error || !block || block.status === 'complete' || !selected(block) || attempts.has(block.attemptId)) return rejected
+      if (view.error || !block || block.translation || block.status === 'complete' || !selected(block) || attempts.has(block.attemptId)) return rejected
       const { turn, step, index, attemptId, provider, model, language } = block
       const event = events.findLast(e => e.type === 'assistant/message' && e.data.turn === turn && e.data.step === step)
       const source = event?.data.message.content[index]
@@ -328,17 +352,18 @@ export async function apply(ctx, config) {
           attempts.delete(old.attemptId)
         }
       }
-      if (!selected(route)) return
+      const translation = translationFor(route)
+      if (!translation && !selected(route)) return
       attempts.set(frame.attemptId, {
         session, route, turn: frame.turn, step: frame.step, attemptId: frame.attemptId,
-        settings: Object.fromEntries(['provider', 'model', 'reasoningEffort', 'language'].map(key => [key, read(config[key])])),
+        translation, settings: translation ? { language: translation.target } : Object.fromEntries(['provider', 'model', 'reasoningEffort', 'language'].map(key => [key, read(config[key])])),
         controller: new AbortController(), jobs: new Map(), ended: false,
       })
       return
     }
     const attempt = attempts.get(frame.attemptId)
     if (!attempt) return
-    if (!selected(attempt.route)) { cancelUnselected(); return }
+    if (!active(attempt)) { cancelUnselected(); return }
     if (frame.type === 'end') {
       attempt.ended = true
       if (frame.outcome.kind === 'abandoned' || frame.outcome.eventType === 'assistant/attempt') {
@@ -348,7 +373,8 @@ export async function apply(ctx, config) {
       }
       for (const job of attempt.jobs.values()) {
         job.ended = true
-        track(drain(job))
+        if (job.translation) scheduleTranslation(job, persist, track)
+        else track(drain(job))
       }
       if (!attempt.jobs.size) attempts.delete(frame.attemptId)
       return
@@ -375,6 +401,14 @@ export async function apply(ctx, config) {
         }
         job.raw = finalText
         job.ended = true
+      }
+      if (job.translation) {
+        if (job.status === 'pending') {
+          job.status = 'running'
+          track(persist(job).catch(() => { job.error = 'save' }))
+        }
+        scheduleTranslation(job, persist, track)
+        return
       }
       if (job.status === 'pending' || job.ended) {
         if (job.status === 'pending') job.status = 'running'

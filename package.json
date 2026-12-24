@@ -1,7 +1,7 @@
 {
   "name": "dsh-thinking-summary",
-  "version": "0.1.4",
-  "description": "按模型选择，将流式思考整理为阶段标题与摘要，并随会话保存。",
+  "version": "0.2.0",
+  "description": "思考增强：按模型总结、整理原生标题并可选翻译，结果随会话保存。",
   "type": "module",
   "license": "MIT",
   "author": "MUKAPP",
@@ -15,7 +15,7 @@
   },
   "files": ["lib", "locale", "icon.svg", "cordis.patch.yml", "README.md"],
   "engines": { "node": ">=22", "dsh": ">=0.3.0-rc.4 <0.4" },
-  "scripts": { "build": "node scripts/build.mjs", "check": "node --check src/index.js && node --check src/core.js && node --check src/client.js", "prepack": "npm run build" },
+  "scripts": { "build": "node scripts/build.mjs", "check": "node --check src/index.js && node --check src/core.js && node --check src/reasoning.js && node --check src/translation.js && node --check src/client.js", "prepack": "npm run build" },
   "peerDependencies": {
     "@deepseek-ai/schemastery": "~3.20.1",
     "@deepseek-ai/dsh-session-store": "0.3.0-rc.4",

@@ -3,10 +3,31 @@ const React = require('react')
 const { createElement: h, useState, useEffect, useMemo, useSyncExternalStore, useCallback } = React
 const NS = 'thinking-summary'
 const zh = {
+  enhanced: '显示增强内容',
+  translationFailed: '部分内容未能翻译，已保留原文。',
+  native: '原生思考增强',
+  formatTitles: '自动整理标题与段落换行',
+  previewTitles: '折叠时显示最新标题',
+  translate: '启用思考翻译',
+  privacy: '保存后，未选作摘要的模型会按以下范围把新思考发送至第三方。翻译仅用于显示，随会话保存。',
+  service: '翻译服务',
+  google: 'Google 翻译（公开接口）',
+  cloud: 'Google Cloud 翻译（批量）',
+  microsoft: 'Microsoft Translator（批量）',
+  credentials: '批量服务需在宿主环境配置自己的服务密钥，详见说明。',
+  target: '翻译目标语言',
+  scope: '翻译范围',
+  all: '所有未选作摘要的模型',
+  include: '仅指定模型',
+  exclude: '排除指定模型',
+  skipTarget: '跳过疑似目标语言的内容',
+  translateTitles: '翻译标题',
+  translateBody: '翻译正文',
+  invalidTranslation: '请选择翻译内容，并在仅指定模式下选择至少一个非摘要模型。',
   failureNumber: '摘要含有对应片段中未出现的数字，已停止展示该结果。',
   retry: '继续生成摘要', retryBusy: '正在请求…', retryFailed: '暂时无法继续，请确认原回答已结束、摘要未在生成且源模型仍被选中。',
-  title: '思考摘要', enabled: '启用思考摘要', sources: '需要总结思考的模型', failedTitle: '摘要生成失败',
-  switchHint: '关闭立即生效，停止当前摘要并恢复原生显示。开启及其他修改需保存。', disabled: '已关闭思考摘要',
+  title: '思考增强', enabled: '启用思考增强', sources: '需要总结思考的模型', failedTitle: '摘要生成失败',
+  switchHint: '关闭立即生效，停止当前摘要和翻译并恢复原生显示。开启及其他修改需保存。', disabled: '已关闭思考增强',
   summarizer: '摘要模型', effort: '摘要模型推理强度', defaultEffort: '模型默认',
   language: '摘要语言', save: '保存', discard: '放弃修改', reset: '恢复默认',
   saved: '已保存', failed: '保存失败，请检查设置或重新加载后再试', loading: '正在加载模型…',
@@ -18,16 +39,37 @@ const zh = {
   failureMaxTokens: '模型因输出长度限制结束，请降低摘要模型推理强度或更换模型。', failureEmpty: '模型未返回可用正文。',
   failureIncomplete: '模型未正常结束请求。', failureJson: '阶段正文不是有效 JSON。', failureFields: '阶段 JSON 缺少非空的 title 或 summary。',
   failurePersistence: '无法保存摘要记录。', failureSource: '原始思考被替换，已停止使用此前摘要。', rawAvailable: '可以查看原始思考。',
-  notice: '只处理下方勾选模型的新思考。原始思考会发送至所选摘要模型，产生额外模型调用费用。摘要仅用于显示，已保存的摘要随会话保留。',
-  noSources: '尚未选择源模型', unavailable: '当前目录不可用', invalid: '请选择摘要模型、至少一个源模型并填写语言',
+  notice: '仅勾选模型使用 AI 总结，留空可单独使用原生增强或翻译。原始思考会发送至所选摘要模型，产生额外模型调用费用。摘要仅用于显示，已保存的摘要随会话保留。',
+  noSources: '原生思考增强', unavailable: '当前目录不可用', invalid: '请选择摘要模型并填写摘要语言',
   readOnly: '当前配置不可写', configured: '已配置源模型',
   settingsLoading: '正在加载设置…', settingsUnavailable: '设置暂不可用，请确认插件已启用后重新打开详情页。',
 }
 const en = {
+  enhanced: 'Show enhanced reasoning',
+  translationFailed: 'Some text could not be translated and was left unchanged.',
+  native: 'Native reasoning',
+  formatTitles: 'Separate headings and paragraphs',
+  previewTitles: 'Show latest heading when collapsed',
+  translate: 'Translate reasoning',
+  privacy: 'After saving, new reasoning within this scope is sent to a third party, excluding summary sources. Translations are display-only and saved with the session.',
+  service: 'Translation service',
+  google: 'Google Translate (public endpoint)',
+  cloud: 'Google Cloud Translation (batch)',
+  microsoft: 'Microsoft Translator (batch)',
+  credentials: 'Batch services require your own credentials in the host environment. See README.',
+  target: 'Translation language',
+  scope: 'Translation scope',
+  all: 'All non-summary models',
+  include: 'Only listed models',
+  exclude: 'Exclude listed models',
+  skipTarget: 'Skip text likely in the target language',
+  translateTitles: 'Translate headings',
+  translateBody: 'Translate body',
+  invalidTranslation: 'Select content to translate and at least one eligible model in include mode.',
   failureNumber: 'The summary included a number absent from the corresponding input. This result was withheld.',
   retry: 'Resume summary', retryBusy: 'Requesting…', retryFailed: 'Cannot resume. Check that the response has finished, no summary is running and the source model is still selected.',
-  title: 'Thinking summaries', enabled: 'Enable thinking summaries', sources: 'Models whose reasoning is summarized', failedTitle: 'Summary failed',
-  switchHint: 'Turning off immediately stops summaries and restores native display. Save to enable or apply other changes.', disabled: 'Thinking summaries disabled',
+  title: 'Thinking Enhancer', enabled: 'Enable Thinking Enhancer', sources: 'Models whose reasoning is summarized', failedTitle: 'Summary failed',
+  switchHint: 'Turning off immediately stops summaries and translations and restores native display. Save to enable or apply other changes.', disabled: 'Thinking Enhancer disabled',
   summarizer: 'Summary model', effort: 'Summary model reasoning effort', defaultEffort: 'Model default',
   language: 'Summary language', save: 'Save', discard: 'Discard changes', reset: 'Restore defaults',
   saved: 'Saved', failed: 'Could not save. Check settings or reload and try again.', loading: 'Loading models…',
@@ -39,8 +81,8 @@ const en = {
   failureMaxTokens: 'The model reached its output limit. Lower the summary reasoning effort or choose another model.', failureEmpty: 'The model returned no usable text.',
   failureIncomplete: 'The model did not finish normally.', failureJson: 'The stage text is not valid JSON.', failureFields: 'Stage JSON requires nonempty title and summary strings.',
   failurePersistence: 'Could not save the summary record.', failureSource: 'Original reasoning was replaced; earlier summaries are no longer used.', rawAvailable: 'Original reasoning is available.',
-  notice: 'Only new reasoning from checked models is processed. Original reasoning is sent to the selected summary model and incurs additional model usage. Summaries affect presentation and are saved with the session.',
-  noSources: 'No source models selected', unavailable: 'Unavailable in the current catalog', invalid: 'Choose a summary model, at least one source model, and a language.',
+  notice: 'Only checked models use AI summaries. Leave the list empty for native enhancement or translation only. Original reasoning is sent to the selected summary model and incurs additional model usage. Summaries affect presentation and are saved with the session.',
+  noSources: 'Native reasoning', unavailable: 'Unavailable in the current catalog', invalid: 'Choose a summary model and a language.',
   readOnly: 'This configuration is read-only', configured: 'Source models configured',
   settingsLoading: 'Loading settings…', settingsUnavailable: 'Settings are unavailable. Enable the plugin and reopen its details page.',
 }
@@ -61,6 +103,14 @@ function summaryFailureText(record, t) {
     incomplete: 'failureIncomplete', 'invalid-json': 'failureJson', 'invalid-phase': 'failureFields', 'unsupported-number': 'failureNumber', persistence: 'failurePersistence', 'source-changed': 'failureSource' }
   return t(stageKeys[record.failure.stage]) + t(kindKeys[record.failure.kind])
     + (record.failure.code ? ' (' + record.failure.code + ')' : '') + ' ' + t('rawAvailable')
+}
+
+function NativeBody({ raw, display, rawRunning, renderFactorySlot, t, failed }) {
+  const [original, setOriginal] = useState(false)
+  return h('div', { className: 'dsh-ts-body' },
+    renderFactorySlot('conversation.chat.reasoning.content', { text: original ? raw : display, running: rawRunning }),
+    failed && !original ? h('p', { className: 'dsh-ts-muted', role: 'status' }, t(failed === 'credentials' ? 'credentials' : 'translationFailed')) : null,
+    display !== raw ? h('button', { type: 'button', className: 'dsh-ts-toggle', onClick: () => setOriginal(!original), 'aria-pressed': original }, t(original ? 'enhanced' : 'raw')) : null)
 }
 
 function SummaryBody({ raw, record, rawRunning, renderFactorySlot, t, retry }) {
@@ -131,27 +181,49 @@ function AssistantSummary({ native, settingsForm, summaryT, retry, ...props }) {
   const settings = useSettings(settingsForm)
   const records = useProjection(NS)
   const enabled = settings.status === 'ready' && settings.value?.enabled !== false
+  const options = useMemo(() => ({ ...defaults, ...settings.value }), [settings.value])
   const { data } = node
   const { blocks, bodies } = useMemo(() => {
     const bodies = new Map()
-    if (!enabled || !records || props.groupPart === 'response') return { blocks: data.blocks, bodies }
+    if (!enabled || props.groupPart === 'response') return { blocks: data.blocks, bodies }
     const blocks = data.blocks.map((block, index) => {
       if (block.kind !== 'reasoning') return block
-      const record = records[data.turn + '/' + data.step + '/' + index]
+      const key = data.turn + '/' + data.step + '/' + index
+      const record = records?.[key]
       const running = data.status === 'running' && index === data.blocks.length - 1
-      if (!matchBlock(record, block.text, running)) return block
-      const title = record.overview || record.preview || record.phases.at(-1)?.title || summaryT(record.status === 'error' ? 'failedTitle' : 'pending')
-      // ReasoningRow 预览取第一行；未换行的第二行仅用于当前节点内的正文定位。
-      let text = title.replace(/\s+/g, ' ') + '\n' + record.key
-      while (data.blocks.some(item => item.kind === 'reasoning' && item.text === text)) text += ' '
-      bodies.set(text, { record, raw: block.text })
+      const matched = matchBlock(record, block.text, running)
+      let title, body
+      if (matched && !record.translation) {
+        title = record.overview || record.preview || record.phases.at(-1)?.title || summaryT(record.status === 'error' ? 'failedTitle' : 'pending')
+        body = { record, raw: block.text }
+      } else {
+        const raw = visibleReasoning(block.text)
+        if (!raw.trim()) return block
+        const translated = matched && record.translation && options.translate && record.language === options.target
+          && !options.sources.some(route => routeKey(route) === routeKey(record)) && translationAllowed(options, record)
+        if (!translated && !options.formatTitles && !options.previewTitles) return block
+        const parts = nativeParts(raw, !running)
+        const entries = new Map(translated ? record.phases.map(p => [p.title, p.summary]) : [])
+        if (translated) for (const p of parts) {
+          if (!(p.heading ? options.translateTitles : options.translateBody)) entries.delete(p.id)
+        }
+        const result = nativeDisplay(raw, parts, entries, options.formatTitles)
+        title = options.previewTitles && result.title
+        if (!translated && !title && result.text === raw) return block
+        body = { nativeKey: key, raw, display: result.text, failed: translated && record.error }
+      }
+      // 仅用于当前节点定位，不向宿主写回替换后的文本。
+      let text = title ? title.replace(/\s+/g, ' ') + '\n' + key : body.display
+      while (bodies.has(text) || data.blocks.some(item => item !== block && item.kind === 'reasoning' && item.text === text)) text += ' '
+      bodies.set(text, body)
       return { ...block, text }
     })
     return { blocks, bodies }
-  }, [data, records, enabled, props.groupPart, summaryT])
+  }, [data, records, options, enabled, props.groupPart, summaryT])
   const presentation = useCallback(selector => usePresentation(policy => selector({ ...policy, settledReasoningPreview: true })), [usePresentation])
   const renderSlot = (name, owner) => {
     const body = name === 'conversation.chat.reasoning.body' && bodies.get(owner.rawText)
+    if (body?.nativeKey) return h(NativeBody, { ...body, key: body.nativeKey, rawRunning: owner.running, renderFactorySlot, t: summaryT })
     if (body) return h(SummaryBody, { ...body, key: body.record.attemptId + '/' + body.record.key,
       rawRunning: owner.running, renderFactorySlot, retry, t: summaryT })
     return props.renderSlot(childSlots[name], owner)
@@ -161,7 +233,11 @@ function AssistantSummary({ native, settingsForm, summaryT, retry, ...props }) {
   return h('div', { style: { display: 'contents' }, 'data-ts-summary': bodies.size ? '' : undefined }, content)
 }
 
-const defaults = { enabled: true, sources: [], provider: '', model: '', reasoningEffort: '', language: '简体中文' }
+const defaults = {
+  enabled: true, sources: [], provider: '', model: '', reasoningEffort: '', language: '简体中文',
+  formatTitles: true, previewTitles: true, translate: false, service: 'google', target: 'zh-CN',
+  scope: 'all', translationModels: [], translateTitles: true, translateBody: true, skipTarget: true,
+}
 const routeKey = value => JSON.stringify([value.provider, value.model])
 
 function Settings({ view, settingsForm, loadCatalog, t }) {
@@ -210,7 +286,12 @@ function Settings({ view, settingsForm, loadCatalog, t }) {
     } catch { setResult('failed') } finally { setSaving(false) }
   }
   const save = async () => {
-    if (value.enabled && (!value.provider || !value.model || !value.sources.length || !value.language.trim())) {
+    if (value.enabled && value.translate && ((!value.translateTitles && !value.translateBody) || (value.scope === 'include'
+      && !value.translationModels.some(route => !value.sources.some(s => routeKey(s) === routeKey(route)))))) {
+      setResult('invalidTranslation')
+      return
+    }
+    if (value.enabled && value.sources.length && (!value.provider || !value.model || !value.language.trim())) {
       setResult('invalid')
       return
     }
@@ -226,9 +307,13 @@ function Settings({ view, settingsForm, loadCatalog, t }) {
   const modelOptions = [h('option', { key: '', value: '' }, t('choose')),
     ...routes.map(route => h('option', { key: routeKey(route), value: routeKey(route) }, route.label))]
   if (value.model && !selected) modelOptions.push(h('option', { key: 'unavailable', value: routeKey(value) }, value.provider + ' / ' + value.model + ' · ' + t('unavailable')))
+  const check = field => h('label', null, h('input', { type: 'checkbox', checked: value[field], onChange: e => change({ [field]: e.target.checked }) }), t(field))
+  const select = (field, choices, label = t) => h('label', { className: 'dsh-ts-field' }, t(field),
+    h('select', { value: value[field], onChange: e => change({ [field]: e.target.value }) },
+      ...choices.map(key => h('option', { key, value: key }, label(key)))))
   const sourceRoutes = [...routes]
-  for (const route of value.sources) {
-    if (!routes.some(item => routeKey(item) === routeKey(route))) sourceRoutes.push({ ...route, label: route.provider + ' / ' + route.model + ' · ' + t('unavailable') })
+  for (const route of [...value.sources, ...value.translationModels]) {
+    if (!sourceRoutes.some(item => routeKey(item) === routeKey(route))) sourceRoutes.push({ ...route, label: route.provider + ' / ' + route.model + ' · ' + t('unavailable') })
   }
   return h('section', { className: 'dsh-ts-settings' },
     h('h3', null, t('title')),
@@ -252,7 +337,25 @@ function Settings({ view, settingsForm, loadCatalog, t }) {
       h('label', { className: 'dsh-ts-field' }, t('language'), h('input', { value: value.language, onChange: event => change({ language: event.target.value }), maxLength: 100 })),
       h('div', { className: 'dsh-ts-field' }, h('strong', null, t('sources')),
         h('div', { className: 'dsh-ts-models' }, ...sourceRoutes.map(route => h('label', { key: routeKey(route) },
-          h('input', { type: 'checkbox', checked: value.sources.some(item => routeKey(item) === routeKey(route)), onChange: event => change({ sources: event.target.checked ? [...value.sources, { provider: route.provider, model: route.model }] : value.sources.filter(item => routeKey(item) !== routeKey(route)) }) }), route.label))))),
+          h('input', { type: 'checkbox', checked: value.sources.some(item => routeKey(item) === routeKey(route)), onChange: event => change({ sources: event.target.checked ? [...value.sources, { provider: route.provider, model: route.model }] : value.sources.filter(item => routeKey(item) !== routeKey(route)) }) }), route.label)))),
+      h('h4', null, t('native')),
+      check('formatTitles'), check('previewTitles'),
+      h('h4', null, check('translate')),
+      h('p', { className: 'dsh-ts-muted' }, t('privacy')),
+      value.translate ? h(React.Fragment, null,
+        select('service', ['google', 'cloud', 'microsoft']),
+        value.service !== 'google' ? h('p', { className: 'dsh-ts-muted' }, t('credentials')) : null,
+        select('target', ['zh-CN', 'zh-TW', 'en', 'ja', 'ko', 'de', 'fr', 'es', 'ru', 'pt', 'it'], code => new Intl.DisplayNames([code], { type: 'language' }).of(code)),
+        select('scope', ['all', 'include', 'exclude']),
+        value.scope !== 'all' ? h('div', { className: 'dsh-ts-models' }, ...sourceRoutes.map(route => {
+          const matches = item => routeKey(item) === routeKey(route)
+          const excluded = value.sources.some(matches)
+          return h('label', { key: routeKey(route) }, h('input', { type: 'checkbox', disabled: excluded,
+            checked: !excluded && value.translationModels.some(matches), onChange: event => change({ translationModels: event.target.checked
+              ? [...value.translationModels.filter(item => !matches(item)), { provider: route.provider, model: route.model }]
+              : value.translationModels.filter(item => !matches(item)) }) }), route.label)
+        })) : null,
+        check('skipTarget'), check('translateTitles'), check('translateBody')) : null),
     catalogLoading ? h('p', { role: 'status' }, t('loading')) : null,
     catalogError ? h('p', { role: 'alert' }, t('catalogFailed')) : null,
     h('div', { className: 'dsh-ts-actions' },
@@ -277,6 +380,7 @@ exports.apply = function apply(ctx) {
       '.dsh-ts-settings fieldset{border:0;padding:0;margin:0;min-width:0}',
       '.dsh-ts-field{display:flex;flex-direction:column;gap:8px;margin:18px 0}',
       '.dsh-ts-settings select,.dsh-ts-settings input:not([type=checkbox]){background:transparent;color:inherit;border:1px solid var(--dsw-alias-border-l2);border-radius:8px;padding:8px;font:inherit}',
+      '.dsh-ts-settings fieldset>label:not(.dsh-ts-field){display:block;margin:6px 0}',
       '.dsh-ts-settings label input[type=checkbox]{margin-right:8px;accent-color:var(--dsw-alias-brand-primary)}',
       '.dsh-ts-models{max-height:280px;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:12px;border:1px solid var(--dsw-alias-border-l2);border-radius:8px}',
       '.dsh-ts-actions{display:flex;flex-wrap:wrap;gap:8px}',

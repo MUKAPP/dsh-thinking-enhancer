@@ -95,12 +95,7 @@ export function shortHeading(text, limit = 64, chineseLimit = 28) {
 }
 
 // 与宿主一致，签名不是可见思考，也不应发送给摘要模型。
-export function visibleReasoning(text) {
-  if ('<signature>'.startsWith(text)) return ''
-  if (!text.startsWith('<signature>')) return text
-  const end = text.indexOf('</signature>')
-  return end < 0 ? '' : text.slice(end + 12).replace(/^(?:\r?\n)+/, '')
-}
+export { visibleReasoning } from './reasoning.js'
 
 export function summaryOutput(output, finish) {
   if (finish?.kind === 'error' || finish?.kind === 'aborted') throw new SummaryError('request', finish.failure?.code)
