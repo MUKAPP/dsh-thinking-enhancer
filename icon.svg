@@ -1,1 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36"><g fill="none" stroke="#637b9d" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 8.5h14v19H11z"/><path d="M15 13h6m-6 5h6m-6 5h4"/><path d="M7 11v4m0 3v3m0 3v1"/></g></svg>
+<svg xmlns="http://www.w3.org/2000/svg" width="36" height="36" viewBox="0 0 36 36" fill="none">
+  <defs>
+    <linearGradient id="thought-cloud" x1="11" y1="8" x2="24" y2="25" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#69B5F5" />
+      <stop offset="1" stop-color="#6253D9" />
+    </linearGradient>
+  </defs>
+  <path fill="url(#thought-cloud)" d="M12 24a5.75 5.75 0 0 1-1.85-11.2A7.6 7.6 0 0 1 24.7 11.6 6.25 6.25 0 0 1 23.5 24Z" />
+  <path d="M13 15h10m-10 4h6.5" stroke="#FFF" stroke-width="2" stroke-linecap="round" />
+  <circle cx="13.5" cy="27" r="2" fill="#666BDF" />
+  <circle cx="9" cy="29.5" r="1.25" fill="#7898ED" />
+</svg>
