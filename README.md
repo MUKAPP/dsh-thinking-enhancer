@@ -20,6 +20,8 @@
 翻译默认关闭。开启并保存后，宿主会把范围内的新思考片段发送给所选第三方服务。不要对包含机密的模型开启；代码、路径、公式等仅按常见格式跳过，不是脱敏机制。可选全部、仅指定或排除指定模型，AI 总结源始终优先，不再翻译。标题和正文可单独选择。默认根据文字特征跳过疑似目标语言（中、日、韩、英），并非精确语言或简繁识别。
 
 - Google 公开接口无需密钥，逐片段请求，文字出现在 HTTPS 请求 URL 中，可能限流或失效。
+- Google2 翻译使用 `translate-pa.googleapis.com/v1/translateHtml` 并内置公开密钥，支持批量翻译，可能限流或失效；也可在宿主进程环境设置 `DSH_THINKING_GOOGLE2_KEY` 覆盖。
+- Bing / Edge 翻译使用 `edge.microsoft.com/translate/translatetext` 公开端点，无需密钥，支持批量翻译，可能限流或失效。
 - Google Cloud Translation v2 支持批量翻译。启用自己的 Cloud Translation API 后，在启动 DSH 的宿主进程环境设置 DSH_THINKING_GOOGLE_KEY。
 - Microsoft Translator 使用 Azure 官方批量接口，需要 DSH_THINKING_MICROSOFT_KEY；区域资源还需 DSH_THINKING_MICROSOFT_REGION。不是 Bing 网页免密接口。
 
