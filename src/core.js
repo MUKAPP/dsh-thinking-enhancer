@@ -1,10 +1,10 @@
 /** 英文按半权计，保留 UTF-16 偏移。代码围栏内只允许硬上限切分。 */
 export function nextBoundary(text, offset, ended, timed = false) {
   const rest = text.slice(offset)
-  if (ended && rest.length <= 2400) return text.length
-  const min = timed ? 80 : offset ? 700 : 180
-  if (rest.length < min) return offset
-  const max = offset ? 2400 : 600
+  const min = offset ? 1000 : 180
+  const pivotMin = offset ? 400 : min
+  if (!ended && !timed && rest.length < pivotMin) return offset
+  const max = offset || ended ? 2400 : 600
   let weight = 0, cut = 0, sentence = 0, fence = ''
   // 硬切长代码后恢复当前围栏状态。
   const marker = /^(?: {0,3})(\x60{3,}|~{3,})/gm
@@ -18,19 +18,20 @@ export function nextBoundary(text, offset, ended, timed = false) {
     if (offset + cut === 0 || text[offset + cut - 1] === '\n') {
       const line = rest.slice(cut, cut + 96)
       const token = /^ {0,3}(\x60{3,}|~{3,})/.exec(line)?.[1]
-      if (!fence && weight >= min && (token || /^\s*(?:#{1,6}\s|不过|然而|等等|换个思路|改用|(?:however|instead|wait|actually)\b)/i.test(line))) return offset + cut
+      const pivot = /^[ \t]*(?:#{1,6}\s|不过|然而|等等|不对|我发现之前|重新考虑|换个思路|改用|转而|(?:however|instead|wait|actually|on second thought)\b)/i.test(line)
+      if (!fence && (weight >= pivotMin && pivot || weight >= min && token)) return offset + cut
       if (token) toggle(token)
     }
     cut += char.length
     weight += char.charCodeAt(0) < 128 ? 0.5 : 1
-    if (!fence && weight >= min) {
-      if (char === '\n' && /^[ \t]*\r?\n/.test(rest.slice(cut, cut + 64))) return offset + cut
+    if (!fence && (weight >= min || timed && weight >= 80)) {
+      if (weight >= min && char === '\n' && (!ended || rest.length - cut >= 400) && /^[ \t]*\r?\n/.test(rest.slice(cut, cut + 64))) return offset + cut
       if (/[。！？]/.test(char) || (/[.!?]/.test(char) && (!rest[cut] || /\s/.test(rest[cut])))) sentence = cut
     }
     if (weight >= max) break
   }
+  if (ended && cut === rest.length) return text.length
   if (weight >= max || cut < rest.length) return offset + (sentence || cut)
-  if (ended) return text.length
   if (timed && !fence) return offset + (sentence || cut)
   return offset + (!offset ? sentence : 0)
 }
@@ -61,6 +62,15 @@ export class SummaryError extends Error {
   }
 }
 
+// 只检查数字是否有出处，不自行计算或修正原文。保留小数、版本号边界。
+export function numbersSupported(text, source) {
+  const numbers = value => value.normalize('NFKC').match(/\d+(?:\.\d+)*/g) ?? []
+  const used = numbers(text)
+  if (!used.length) return true
+  const allowed = new Set(numbers(source))
+  return used.every(number => allowed.has(number))
+}
+
 export function parsePhase(text) {
   let value
   try {
@@ -73,7 +83,7 @@ export function parsePhase(text) {
   }
   const title = shortHeading(value.title, 56, 20)
   const overview = typeof value.overview === 'string' && /[\p{L}\p{N}]/u.test(value.overview) ? shortHeading(value.overview) : title
-  return { title, overview, summary: value.summary.trim().slice(0, 4000), extend: value.extend === true }
+  return { title, overview, summary: value.summary.trim().slice(0, 4000) }
 }
 
 export function shortHeading(text, limit = 64, chineseLimit = 28) {

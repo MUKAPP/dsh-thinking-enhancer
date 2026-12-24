@@ -1,6 +1,6 @@
 {
   "name": "dsh-thinking-summary",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "按模型选择，将流式思考整理为阶段标题与摘要，并随会话保存。",
   "type": "module",
   "license": "MIT",
