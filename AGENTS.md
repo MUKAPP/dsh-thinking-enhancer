@@ -7,7 +7,7 @@
 ## 代码入口
 
 - [src/index.js](src/index.js)：Host 插件入口、`Config`（全量 `.volatile()`）、会话投影、摘要调度与 `/thinking-enhancer-retry` 命令。
-- [src/core.js](src/core.js)：流式切分、指纹校验、阶段解析、数字支持度校验与失败分类。
+- [src/core.js](src/core.js)：流式切分、指纹校验、阶段解析与失败分类。
 - [src/reasoning.js](src/reasoning.js)：Host 与 Web Client 共享的原生标题拆分、展示重组与翻译范围判断。
 - [src/translation.js](src/translation.js)：增量/批量翻译调度及 Google、Google2、Bing / Edge、Google Cloud、Microsoft Translator 适配器。
 - [src/client.js](src/client.js)：Web Client 槽位包装、摘要/译文渲染、插件设置页与中英文词条。
