@@ -36,7 +36,7 @@ dsh plugin --profile web add dsh-thinking-enhancer
 | Google Cloud 翻译 | 是 | `DSH_THINKING_GOOGLE_KEY` |
 | Microsoft Translator | 是 | `DSH_THINKING_MICROSOFT_KEY`（区域资源另设 `DSH_THINKING_MICROSOFT_REGION`） |
 
-- **AI 阶段摘要**：仅对勾选的源模型生效（优先级高于翻译，不重复翻译），使用所选摘要模型、推理强度和语言流式生成阶段标题、正文摘要与折叠概述。失败或中断后可在展开区点击 **继续生成摘要**（命令 `/thinking-enhancer-retry`）从断点恢复。
+- **AI 阶段摘要**：仅对勾选的源模型生效（优先级高于翻译，不重复翻译），使用所选摘要模型、推理强度和语言流式生成阶段标题、正文摘要与折叠概述。阶段标题和概述完整保存，折叠预览仅在宽度不足时显示省略号。失败或中断后可在展开区点击 **继续生成摘要**（命令 `/thinking-enhancer-retry`）从断点恢复。
 
 ## 隐私与存储
 
