@@ -37,6 +37,9 @@ dsh plugin --profile web add dsh-thinking-enhancer
 | Microsoft Translator | 是 | `DSH_THINKING_MICROSOFT_KEY`（区域资源另设 `DSH_THINKING_MICROSOFT_REGION`） |
 
 - **AI 阶段摘要**：仅对勾选的源模型生效（优先级高于翻译，不重复翻译），使用所选摘要模型、推理强度和语言流式生成阶段标题、正文摘要与折叠概述。阶段标题和概述完整保存，折叠预览仅在宽度不足时显示省略号。失败或中断后可在展开区点击 **继续生成摘要**（命令 `/thinking-enhancer-retry`）从断点恢复。
+  - 展开已完成的摘要，选择 **重新生成概述** 可保留各阶段，只用阶段摘要和原始思考末尾（最多 800 个 UTF-16 代码单元）更新折叠概述，沿用原摘要语言。
+  - **重新生成全部摘要** 会按当前配置从原始思考重新分段、总结。两种操作都需源模型仍被勾选，确认后会产生额外模型用量。生成期间保留原结果，成功后替换。
+  - 命令格式：`/thinking-enhancer-retry <turn>/<step>/<index> [overview|full]`。省略操作时从断点继续；`overview` 仅更新概述，`full` 重新生成全部摘要。
 
 ## 隐私与存储
 
