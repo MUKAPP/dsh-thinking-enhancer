@@ -26,12 +26,12 @@ dsh plugin --profile web add dsh-thinking-enhancer
 
 - **总开关**：关闭会立即保存并取消正在进行的摘要与翻译，恢复原生显示；开启及其他改动需点击保存。
 - **原生思考增强（本地处理）**：自动将加粗标题与正文分段，包括连续的独立标题和紧贴句末标点的行尾标题。折叠时实时预览最新标题，展开后可随时切换查看原文。
-- **思考翻译**：默认关闭。开启后可按范围（全部非摘要模型 / 仅指定 / 排除）翻译标题与正文，并可跳过疑似目标语言的内容。
+- **思考翻译**：默认关闭，默认服务为 Google2（公开批量）。开启后可按范围（全部非摘要模型 / 仅指定 / 排除）翻译标题与正文，并可跳过疑似目标语言的内容。
 
 | 服务 | 批量 | 密钥配置（Host 环境变量） |
 | --- | --- | --- |
+| Google2 翻译（公开批量，默认） | 是 | 内置公开密钥，可用 `DSH_THINKING_GOOGLE2_KEY` 覆盖 |
 | Google 翻译（公开接口） | 否 | 无需密钥（文字出现在 URL 中，可能限流） |
-| Google2 翻译（公开批量） | 是 | 内置公开密钥，可用 `DSH_THINKING_GOOGLE2_KEY` 覆盖 |
 | Bing / Edge 翻译（公开批量） | 是 | 无需密钥（公开端点，可能限流） |
 | Google Cloud 翻译 | 是 | `DSH_THINKING_GOOGLE_KEY` |
 | Microsoft Translator | 是 | `DSH_THINKING_MICROSOFT_KEY`（区域资源另设 `DSH_THINKING_MICROSOFT_REGION`） |

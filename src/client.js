@@ -279,7 +279,7 @@ function AssistantSummary({ native, settingsForm, summaryT, retry, ...props }) {
 
 const defaults = {
   enabled: true, sources: [], provider: '', model: '', reasoningEffort: '', language: '简体中文',
-  formatTitles: true, previewTitles: true, translate: false, service: 'google', target: 'zh-CN',
+  formatTitles: true, previewTitles: true, translate: false, service: 'google2', target: 'zh-CN',
   scope: 'all', translationModels: [], translateTitles: true, translateBody: true, skipTarget: true,
 }
 const routeKey = value => JSON.stringify([value.provider, value.model])
@@ -491,7 +491,7 @@ function Settings({ view, settingsForm, loadCatalog, t }) {
           ? h('div', { className: 'dsh-ts-card-body' },
               h(Notice, { tone: 'info' }, t('privacy')),
               h('div', { className: 'dsh-ts-grid dsh-ts-grid-3' },
-                select('service', ['google', 'google2', 'bing', 'cloud', 'microsoft']),
+                select('service', ['google2', 'google', 'bing', 'cloud', 'microsoft']),
                 select('target', ['zh-CN', 'zh-TW', 'en', 'ja', 'ko', 'de', 'fr', 'es', 'ru', 'pt', 'it'], code => new Intl.DisplayNames([code], { type: 'language' }).of(code)),
                 select('scope', ['all', 'include', 'exclude'])),
               ['cloud', 'microsoft'].includes(value.service) ? h(Notice, { tone: 'warn' }, t('credentials')) : null,
