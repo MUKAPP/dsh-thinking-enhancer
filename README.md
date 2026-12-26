@@ -58,3 +58,9 @@ npm run build
 ```
 
 推送与 `package.json` 中 `version` 一致的 `vX.Y.Z` 标签会触发 GitHub Actions，自动校验构建、通过 npm Trusted Publishing 发布至 npm，并创建带 `.tgz` 资产的 GitHub Release。
+
+Release 顶部的「更新内容」默认列出自上一版以来的非合并提交标题，首版列出全部非合并提交。要手写更新内容，可在附注标签的标题后空一行填写 Markdown 正文，正文会替代提交列表。例如，版本更新并提交后，在本地创建标签：
+
+```sh
+git tag -a vX.Y.Z -m "Release X.Y.Z" -m "- 修复译文预览和正文定位问题。"
+```

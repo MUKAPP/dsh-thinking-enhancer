@@ -32,6 +32,7 @@ npm pack --pack-destination artifacts
 
 - `lib/` 为实际运行入口；本地调试修改源码后需重新构建并重载/重启 DSH（Web 端改动需刷新页面）。
 - 发布由 [.github/workflows/release.yml](.github/workflows/release.yml) 驱动：更新 [package.json](package.json) 的 `version` 并提交后，推送匹配的 `vX.Y.Z` 标签即可自动构建、通过 npm Trusted Publishing 发布至 npm 并创建 GitHub Release。
+- GitHub Release 的「更新内容」优先使用附注标签的正文；没有正文时，自动列出自上一版以来的非合并提交标题，详见 [README.md](README.md#开发与发布)。
 
 ## 文档与提交
 
