@@ -2,9 +2,9 @@ import z from '@deepseek-ai/schemastery'
 import { z as schema } from 'zod'
 import { appendPluginRecord, pluginRecordOf } from '@deepseek-ai/dsh-session-store'
 import { createUserMessage, LLM_FAILURE_CODES } from '@deepseek-ai/dsh-llm'
-import { CallQueue, streamTitle, nextBoundary, parsePhase, normalizeHeading, SummaryError, summaryFailure, summaryOutput, textFingerprint, visibleReasoning } from './core.js'
+import { CallQueue, streamTitle, nextBoundary, parsePhase, normalizeHeading, SummaryError, summaryFailure, summaryOutput, visibleReasoning } from './core.js'
 
-import { translationAllowed } from './reasoning.js'
+import { textFingerprint, translationAllowed } from './reasoning.js'
 import { scheduleTranslation } from './translation.js'
 
 export const name = 'thinking-enhancer'
@@ -43,6 +43,7 @@ const blockSchema = schema.object({
   offset: schema.number().int().nonnegative().optional(),
   overviewInput: schema.array(schema.string()).optional(),
   translation: schema.boolean().optional(),
+  plainTranslation: schema.boolean().optional(),
   stageOverview: schema.string().optional(),
   preview: schema.string().optional(),
   error: schema.string(),
@@ -59,7 +60,7 @@ const read = value => value.get()
 
 export async function apply(ctx, config) {
   const projection = await ctx.sessionProjections.register({
-    key: PROJECTION, stateVersion: 3, stateSchema,
+    key: PROJECTION, stateVersion: 4, stateSchema,
     init: () => ({}),
     apply(state, event) {
       if (event.type === 'llm/retry') {
@@ -124,7 +125,7 @@ export async function apply(ctx, config) {
       provider: job.route.provider, model: job.route.model, language: job.settings.language,
       sourceChars: job.raw.length, sourceHash: textFingerprint(job.raw),
       keep, phases: job.phases.slice(keep), overview: job.overview, status: job.status, error: job.error,
-      ...(job.translation ? { translation: true } : {}),
+      ...(job.translation ? { translation: true, plainTranslation: true } : {}),
       offset: job.offset,
       ...(job.failure?.stage === 'overview' && job.overviewInput ? { overviewInput: job.overviewInput } : {}),
       ...(job.stageOverview && job.phases.length === 1 ? { stageOverview: job.stageOverview } : {}),

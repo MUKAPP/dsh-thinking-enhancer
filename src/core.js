@@ -45,16 +45,6 @@ export function streamTitle(text) {
   try { return normalizeHeading(JSON.parse(match[1])) } catch { return '' }
 }
 
-export function textFingerprint(text) {
-  let a = 2166136261
-  let b = 5381
-  for (let i = 0; i < text.length; i++) {
-    a = Math.imul(a ^ text.charCodeAt(i), 16777619)
-    b = Math.imul(b, 33) ^ text.charCodeAt(i)
-  }
-  return (a >>> 0).toString(16) + '-' + (b >>> 0).toString(16)
-}
-
 export class SummaryError extends Error {
   constructor(kind, code) {
     super(kind)

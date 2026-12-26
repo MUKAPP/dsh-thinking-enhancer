@@ -143,15 +143,6 @@ const en = {
   settingsLoading: 'Loading settings…', settingsUnavailable: 'Settings are unavailable. Enable the plugin and reopen its details page.',
 }
 
-function fingerprint(text) {
-  let a = 2166136261, b = 5381
-  for (let i = 0; i < text.length; i++) {
-    a = Math.imul(a ^ text.charCodeAt(i), 16777619)
-    b = Math.imul(b, 33) ^ text.charCodeAt(i)
-  }
-  return (a >>> 0).toString(16) + '-' + (b >>> 0).toString(16)
-}
-
 function summaryFailureText(record, t) {
   if (!record.failure) return t('summaryFailed')
   const stageKeys = { phase: 'failurePhase', merge: 'failureMerge', overview: 'failureOverview', save: 'failureSave' }
@@ -223,7 +214,7 @@ function matchBlock(record, raw, running) {
   const visible = end < 0 ? raw : raw.slice(end + 12).replace(/^(?:\r?\n)+/, '')
   if (!visible.trim()) return false
   const matches = text => (record.sourceChars === text.length || ((running || record.offset !== undefined) && record.status !== 'complete' && record.sourceChars < text.length))
-    && record.sourceHash === fingerprint(text.slice(0, record.sourceChars))
+    && record.sourceHash === textFingerprint(text.slice(0, record.sourceChars))
   return matches(visible) || (visible !== raw && matches(raw))
 }
 
@@ -261,13 +252,14 @@ function AssistantSummary({ native, settingsForm, summaryT, retry, ...props }) {
   const { blocks, bodies } = useMemo(() => {
     const bodies = new Map()
     if (!enabled || props.groupPart === 'response') return { blocks: data.blocks, bodies }
+    const originals = new Set(data.blocks.filter(b => b.kind === 'reasoning').map(b => b.text.trim()))
     const blocks = data.blocks.map((block, index) => {
       if (block.kind !== 'reasoning') return block
       const key = data.turn + '/' + data.step + '/' + index
       const record = records?.[key]
       const running = data.status === 'running' && index === data.blocks.length - 1
       const matched = matchBlock(record, block.text, running)
-      let title, body
+      let title, body, preview
       if (matched && !record.translation) {
         title = record.overview || record.preview || record.phases.at(-1)?.title || summaryT(record.status === 'error' ? 'failedTitle' : 'pending')
         body = { record, raw: block.text }
@@ -278,26 +270,30 @@ function AssistantSummary({ native, settingsForm, summaryT, retry, ...props }) {
           && !options.sources.some(route => routeKey(route) === routeKey(record)) && translationAllowed(options, record)
         if (!translated && !options.formatTitles && !options.previewTitles) return block
         const parts = nativeParts(raw, !running)
-        const entries = new Map(translated ? record.phases.map(p => [p.title, p.summary]) : [])
+        const entries = new Map(translated ? record.phases.map(p => [p.title, record.plainTranslation ? p.summary : plainTranslation(p.summary)]) : [])
         if (translated) for (const p of parts) {
           if (!(p.heading ? options.translateTitles : options.translateBody)) entries.delete(p.id)
         }
         const result = nativeDisplay(raw, parts, entries, options.formatTitles)
         title = options.previewTitles && result.title
         if (!translated && !title && result.text === raw) return block
+        // 无标题预览时，宿主从正文中提取纯文本首行；展开区仍使用转义后的 Markdown。
+        if (!title && entries.size && result.text.includes('\\')) {
+          preview = nativeDisplay(raw, parts, entries, options.formatTitles, false).text
+        }
         body = { nativeKey: key, raw, display: result.text, failed: translated && record.error }
       }
-      // 仅用于当前节点定位，不向宿主写回替换后的文本。
-      let text = title ? title.replace(/\s+/g, ' ') + '\n' + key : body.display
-      while (bodies.has(text) || data.blocks.some(item => item !== block && item.kind === 'reasoning' && item.text === text)) text += ' '
-      bodies.set(text, body)
+      // 预览副本只用于当前节点。冲突时用 trim 不会移除的不可见分隔符，避免串到原生块。
+      let text = title ? title.replace(/\s+/g, ' ') + '\n' + key : preview ?? body.display
+      while (bodies.has(text.trim()) || originals.has(text.trim())) text += '\u2063'
+      bodies.set(text.trim(), body)
       return { ...block, text }
     })
     return { blocks, bodies }
   }, [data, records, options, enabled, props.groupPart, summaryT])
   const presentation = useCallback(selector => usePresentation(policy => selector({ ...policy, settledReasoningPreview: true })), [usePresentation])
   const renderSlot = (name, owner) => {
-    const body = name === 'conversation.chat.reasoning.body' && bodies.get(owner.rawText)
+    const body = name === 'conversation.chat.reasoning.body' && bodies.get(owner.rawText.trim())
     if (body?.nativeKey) return h(NativeBody, { ...body, key: body.nativeKey, rawRunning: owner.running, renderFactorySlot, t: summaryT })
     if (body) return h(SummaryBody, { ...body, key: body.record.attemptId + '/' + body.record.key,
       request: request?.attemptId === body.record.attemptId ? request : null, setRequest,

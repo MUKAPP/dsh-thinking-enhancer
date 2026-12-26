@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Thinking Enhancer",
-    "description": "Summarize selected models and save full headings with previews that fit the available width. Resume unfinished summaries or regenerate just the overview or all summaries. Format native headings even when joined to the preceding sentence, and optionally translate other reasoning using Google2 (public batch) by default. Results are stored with the session without changing model messages. Summaries use additional model calls. Translation sends reasoning fragments to a third party."
+    "description": "Summarize selected models and save full headings with previews that fit the available width. Resume unfinished summaries or regenerate just the overview or all summaries. Format native headings even when joined to the preceding sentence, and optionally translate other reasoning using Google2 (public batch) by default. Temporary translation failures are retried automatically. Untranslated fragments keep their original text. Results are stored with the session without changing model messages. Summaries use additional model calls. Translation sends reasoning fragments to a third party."
   }
 }

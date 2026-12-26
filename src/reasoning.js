@@ -11,6 +11,23 @@ export function translationAllowed(settings, route) {
   return settings.scope === 'all' || (settings.scope === 'include' ? listed : settings.scope === 'exclude' && !listed)
 }
 
+export function textFingerprint(text) {
+  let a = 2166136261
+  let b = 5381
+  for (let i = 0; i < text.length; i++) {
+    a = Math.imul(a ^ text.charCodeAt(i), 16777619)
+    b = Math.imul(b, 33) ^ text.charCodeAt(i)
+  }
+  return (a >>> 0).toString(16) + '-' + (b >>> 0).toString(16)
+}
+
+const escapeMarkdown = text => text.replace(/([\\`*_{}\[\]<>#|~])/g, '\\$1')
+
+// 旧记录保存的是 Markdown 片段，只还原当时添加的一层转义。
+export function plainTranslation(text) {
+  return text.replace(/\\([\\`*_{}\[\]<>#|~])/g, '$1')
+}
+
 // Host 与 Web 共用原文偏移；仅渲染副本插入空行。
 export function nativeParts(raw, ended) {
   const parts = []
@@ -83,13 +100,13 @@ export function nativeParts(raw, ended) {
   return parts
 }
 
-export function nativeDisplay(raw, parts, translations, format) {
+export function nativeDisplay(raw, parts, translations, format, markdown = true) {
   let cursor = 0, text = '', title = ''
   for (const part of parts) {
     const translated = translations.get(part.id)
     if (!part.heading && !translated) continue
-    const value = translated || part.value
-    if (part.heading) title = value
+    if (part.heading) title = translated || part.value
+    const value = translated && markdown ? escapeMarkdown(translated) : translated || part.value
     const pad = part.heading && format ? 2 : 0
     text += raw.slice(cursor, part.start - pad)
     if (pad) text = (text ? text.trimEnd() + '\n\n' : '') + '**' + value + '**'
