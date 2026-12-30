@@ -1,6 +1,8 @@
 # 思考增强 (`dsh-thinking-enhancer`)
 
-适用于 DeepSeek Harness（DSH `>=0.3.0-rc.4 <0.4`，Node.js `>=22`）的 Host 与 Web Client 插件：自动整理原生思考标题、按范围翻译思考过程，并可为指定模型流式生成阶段摘要与折叠概述。
+DeepSeek Harness 的 Host 与 Web Client 插件：自动整理原生思考标题、按范围翻译思考过程，并可为指定模型流式生成阶段摘要与折叠概述。
+
+支持 DSH 0.3 系列（从 `0.3.0-alpha.1` 起）和 0.4 系列（含 `0.4.0-rc.2` 和 `0.4.1-alpha.1`）。插件要求 Node.js 22+，运行 DSH 时还需满足对应宿主版本的 Node.js 要求。
 
 ## 安装
 
