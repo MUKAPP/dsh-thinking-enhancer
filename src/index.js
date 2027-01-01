@@ -87,6 +87,17 @@ export async function apply(ctx, config) {
     },
     wire: { viewSchema: stateSchema, view: state => state, summary: false },
   })
+
+  // 0.2.3-alpha.4 尚无 getProjections；各版均可通过注册句柄读取本插件的状态。
+  function currentBlock(session, key) {
+    try {
+      return projection.stateOf(session)[key]
+    } catch {
+      // 投影停止后 stateOf 会抛错，不能依据旧状态重试或覆盖摘要。
+      return undefined
+    }
+  }
+
   ctx.inject(['settings'], child => child.effect(() => child.settings.configure({ auto: false }, ctx.fiber)))
   const attempts = new Map()
   const pending = new Set()
@@ -289,9 +300,8 @@ export async function apply(ctx, config) {
         stage = 'save'
         job.signal.throwIfAborted()
         if (job.regenerate) {
-          const current = ctx.sessionProjections.getProjections(job.session, [PROJECTION])
-          const block = current.values[PROJECTION]?.[job.key]
-          if (current.error || block?.status !== 'complete' || block.attemptId !== job.attemptId
+          const block = currentBlock(job.session, job.key)
+          if (block?.status !== 'complete' || block.attemptId !== job.attemptId
             || block.sourceHash !== job.original.sourceHash || !selected(job.route)) return
         }
         return await persist(job)
@@ -308,8 +318,7 @@ export async function apply(ctx, config) {
           // 记录已追加但持久化屏障失败时，恢复原来的完整投影。
           if (stage === 'save' && job.appended) {
             try {
-              const current = ctx.sessionProjections.getProjections(job.session, [PROJECTION])
-              if (current.error || current.values[PROJECTION]?.[job.key]?.attemptId !== job.attemptId) return false
+              if (currentBlock(job.session, job.key)?.attemptId !== job.attemptId) return false
               appendPluginRecord(job.session, DELTA, { ...job.original, keep: 0 })
               await ctx.sessions.flush(job.session)
             } catch (saveError) { logFailure(summaryFailure('save', saveError, LLM_FAILURE_CODES)) }
@@ -354,9 +363,8 @@ export async function apply(ctx, config) {
       const [, key, regenerate] = match
       const events = await session.readEvents()
       if (disposed || signal.aborted || ctx.sessions.get(session.id) !== session) return rejected
-      const view = ctx.sessionProjections.getProjections(session, [PROJECTION])
-      const block = view.values[PROJECTION]?.[key]
-      if (view.error || !block || block.translation || (block.status === 'complete') !== !!regenerate || !selected(block) || attempts.has(block.attemptId)) return rejected
+      const block = currentBlock(session, key)
+      if (!block || block.translation || (block.status === 'complete') !== !!regenerate || !selected(block) || attempts.has(block.attemptId)) return rejected
       const { turn, step, index, attemptId, provider, model, language } = block
       const event = events.findLast(e => e.type === 'assistant/message' && e.data.turn === turn && e.data.step === step)
       const source = event?.data.message.content[index]

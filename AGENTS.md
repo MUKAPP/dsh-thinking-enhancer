@@ -17,6 +17,7 @@
 ## 实现约束
 
 - **标识与兼容**：包名、模块加载器 ID 和配置槽位键使用 `dsh-thinking-enhancer`；Cordis 条目 ID、投影名、语言命名空间和日志前缀使用 `thinking-enhancer`。新会话记录写入 `plugin:thinking-enhancer/delta`，重放继续兼容旧版 `plugin:thinking-summary/delta` 与 `plugin:thinking-summary/block`。
+- **跨版本接口**：DSH `0.2.3-alpha.4` 已提供投影注册句柄的 `stateOf(session)`，但没有 `getProjections()`。Web 端关联服务的注入键保留 `remote.models`、`remote.commands`：旧 Cordis 只识别点号，新版会将其规范化为冒号。
 - **零运行时依赖**：DSH 宿主包及 `react` / `zod` 仅声明在 `peerDependencies`，不引入打包器或额外运行时依赖。
 - **密钥与日志安全**：翻译密钥环境变量（`DSH_THINKING_GOOGLE2_KEY`、`DSH_THINKING_GOOGLE_KEY`、`DSH_THINKING_MICROSOFT_KEY`、`DSH_THINKING_MICROSOFT_REGION`）仅由 Host 读取，不写入配置、会话记录或日志；日志仅输出安全失败分类与错误码，不记录思考原文或接口响应。
 - **Web Client 规范**：仅使用宿主 `--dsw-alias-*` 主题变量，不 `require` 宿主内部 UI 组件包；样式、槽位与词条注册均通过 `ctx.effect` 自动释放。
